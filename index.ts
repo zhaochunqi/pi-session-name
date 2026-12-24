@@ -12,7 +12,7 @@ const STATE = "session-name";
 const DERIVED_LENGTH = 40;
 const MAX_LENGTH = 60;
 const MAX_INPUT = 1000;
-const MAX_TOKENS = 200;
+const MAX_TOKENS = 400;
 const TIMEOUT_MS = 30_000;
 
 const TITLE_PROMPT = [
@@ -291,7 +291,9 @@ export default function sessionName(pi: ExtensionAPI, options: { configPath?: st
               },
             ],
           },
-          { signal, maxTokens: MAX_TOKENS },
+          // A title needs no thinking: reasoning models would spend the whole
+          // budget on reasoning and return no text.
+          { signal, maxTokens: MAX_TOKENS, reasoning: "off" },
         )
         .result();
       try {
