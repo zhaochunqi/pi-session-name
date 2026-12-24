@@ -13,7 +13,8 @@ const DERIVED_LENGTH = 40;
 const MAX_LENGTH = 60;
 const MAX_INPUT = 1000;
 const MAX_TOKENS = 1500;
-const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 120_000;
+const MAX_ATTEMPTS = 2;
 
 const TITLE_PROMPT = [
   "You name a coding-assistant session so its owner can find it again in a session list.",
@@ -114,7 +115,7 @@ export function loadConfig(path = join(agentDir(), "session-name.json")): { conf
 
 const greeting = /^(?:hi|hello|hey|你好|您好|嗨|哈喽|在吗)(?: there)?[\s!.,?！。~…]*$/iu;
 
-type State = { auto?: string; done?: boolean };
+type State = { auto?: string; done?: boolean; attempts?: number };
 
 interface Message {
   role?: string;
@@ -226,6 +227,7 @@ export function namingInput(entries: readonly SessionEntry[], maxChars = MAX_INP
 export default function sessionName(pi: ExtensionAPI, options: { configPath?: string } = {}): void {
   let autoName: string | undefined;
   let done = false;
+  let attempts = 0;
   let controller: AbortController | undefined;
   let config: Config = { ...defaultConfig };
   let warned = false;
@@ -248,6 +250,9 @@ export default function sessionName(pi: ExtensionAPI, options: { configPath?: st
     }
     if (data.done) {
       done = true;
+    }
+    if (data.attempts !== undefined) {
+      attempts = data.attempts;
     }
     pi.appendEntry(STATE, data);
   };
@@ -336,13 +341,16 @@ export default function sessionName(pi: ExtensionAPI, options: { configPath?: st
       }
       return;
     }
-    remember({ auto: expected, done: true });
+    // A slow or failed model keeps the derived name and gets one more prompt to
+    // try; after MAX_ATTEMPTS the session stops spending requests on it.
+    remember({ auto: expected, attempts, done: attempts >= MAX_ATTEMPTS });
   };
 
   pi.on("session_start", (_event, ctx) => {
     cancel();
     autoName = undefined;
     done = false;
+    attempts = 0;
     warned = false;
     const loaded = loadConfig(options.configPath);
     config = loaded.config;
@@ -356,6 +364,7 @@ export default function sessionName(pi: ExtensionAPI, options: { configPath?: st
     const state = stateOf(ctx.sessionManager.getEntries());
     autoName = state.auto;
     done = Boolean(state.done);
+    attempts = state.attempts ?? 0;
     const name = pi.getSessionName();
     // A name that is not one we wrote is the user's: leave the session alone.
     if (name && name !== autoName) {
@@ -400,10 +409,12 @@ export default function sessionName(pi: ExtensionAPI, options: { configPath?: st
     if (!expected || controller) {
       return;
     }
-    if (config.mode === "heuristic") {
+    if (config.mode === "heuristic" || attempts >= MAX_ATTEMPTS) {
       remember({ auto: expected, done: true });
       return;
     }
+    attempts += 1;
+    remember({ auto: expected, attempts });
     const input = namingInput(ctx.sessionManager.getBranch()) || `User: ${(event.prompt ?? "").replace(/\s+/g, " ").trim().slice(0, 400)}`;
     const repo = basename(ctx.cwd);
     const payload = [

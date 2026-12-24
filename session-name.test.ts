@@ -211,7 +211,7 @@ test("first prompt names the session at once, then the title follows", async () 
 	await h.prompt("帮我排查 rex-dispatch 为什么不会自动触发");
 	// The derived name lands before the model answers, so an interrupted turn is still named.
 	assert.equal(h.name, "帮我排查 rex-dispatch 为什么不会自动触发");
-	assert.deepEqual(h.appended.at(-1), { customType: "session-name", data: { auto: h.name } });
+	assert.deepEqual(h.appended[0], { customType: "session-name", data: { auto: h.name } });
 	await flush();
 	// Still the derived name while the title request is in flight.
 	assert.equal(h.name, "帮我排查 rex-dispatch 为什么不会自动触发");
@@ -266,19 +266,24 @@ test("a name set by the user while the title request ran wins", async () => {
 	});
 });
 
-test("a failed title keeps the derived name and is not retried", async () => {
+test("a failed title keeps the derived name, retries once, then stops", async () => {
 	const h = harness({ fail: true });
 	await h.start();
 	await h.prompt("Add session naming");
 	await flush();
+	assert.equal(h.calls.length, 1);
+	assert.equal(h.name, "Add session naming");
 	await h.prompt("Add session naming again");
 	await flush();
-	assert.equal(h.name, "Add session naming");
-	assert.equal(h.calls.length, 1);
+	assert.equal(h.calls.length, 2);
 	assert.deepEqual(h.appended.at(-1), {
 		customType: "session-name",
-		data: { auto: "Add session naming", done: true },
+		data: { auto: "Add session naming", attempts: 2, done: true },
 	});
+	await h.prompt("a third prompt");
+	await flush();
+	assert.equal(h.calls.length, 2);
+	assert.equal(h.name, "Add session naming");
 });
 
 test("an ephemeral session is left unnamed", async () => {
