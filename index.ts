@@ -12,7 +12,7 @@ const STATE = "session-name";
 const DERIVED_LENGTH = 40;
 const MAX_LENGTH = 60;
 const MAX_INPUT = 1000;
-const MAX_TOKENS = 400;
+const MAX_TOKENS = 1500;
 const TIMEOUT_MS = 30_000;
 
 const TITLE_PROMPT = [
