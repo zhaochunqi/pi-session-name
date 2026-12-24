@@ -122,7 +122,8 @@ function harness({
 			},
 		},
 	};
-	sessionName(pi as never, configPath ? { configPath } : {});
+	// Never read the machine's real ~/.pi/agent/session-name.json in a test.
+	sessionName(pi as never, { configPath: configPath ?? join(tmpdir(), "session-name-no-config.json") });
 	return {
 		handlers,
 		commands,
