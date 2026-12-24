@@ -1,7 +1,7 @@
 {
   "name": "pi-session-name",
-  "version": "0.2.0",
-  "description": "Pi extension: name every session automatically — a prompt-derived name at the first message, then a model-written title (optionally on its own configured model)",
+  "version": "0.3.0",
+  "description": "Pi extension: name every session automatically — a prompt-derived name at the first message, then a model-written title (optionally on a configured model)",
   "keywords": [
     "pi-package",
     "pi",

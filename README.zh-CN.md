@@ -30,9 +30,7 @@ pi install git:github.com/zhaochunqi/pi-session-name
 ```json
 {
   "mode": "auto",
-  "model": null,
-  "personalModel": "magpie/api-local/local-deepseek-flash",
-  "companyModel": null,
+  "model": "magpie/api-local/local-deepseek-flash",
   "maxLength": 60,
   "notify": false
 }
@@ -41,16 +39,13 @@ pi install git:github.com/zhaochunqi/pi-session-name
 | 键 | 默认 | 含义 |
 | --- | --- | --- |
 | `mode` | `"auto"` | `"heuristic"` 只用 prompt 派生名，完全不调用模型 |
-| `model` | `null` | 两个通道通用的标题模型（`provider/id`）；`null` = 用会话当前模型 |
-| `personalModel` | `null` | 仅 personal 会话使用的标题模型 |
-| `companyModel` | `null` | 仅 company 会话使用的标题模型 |
+| `model` | `null` | 标题模型（`provider/id`）；`null` = 用会话自己的模型 |
 | `maxLength` | `60` | 标题最大字数 |
 | `notify` | `false` | 设置标题时弹通知 |
 
-**通道安全**：会话通道由模型判断（id 含 `company` 的是 company 路由组），其余是 personal。
-不配置模型时用会话自己的模型，不会跨通道。配置了模型也只在对应通道生效；personal 会话
-即使配置了含 `company` 的模型也会拒绝 —— personal 内容永远不进 company 路由。配置的模型
-不可用时告警一次并退回会话模型。
+扩展不感知会话通道：`model: null` 时标题请求走会话自己的模型，自然跟随会话已有的路由；
+固定 `model` 对所有会话生效 —— 选一个适合所处理数据的模型即可。配置的模型不可用时
+告警一次并退回会话模型。
 
 ## 开发
 

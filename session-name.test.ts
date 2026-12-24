@@ -4,7 +4,6 @@ import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import sessionName, {
-	channelOf,
 	cleanTitle,
 	defaultConfig,
 	derivedName,
@@ -12,7 +11,6 @@ import sessionName, {
 	namingInput,
 	stateOf,
 	textOf,
-	titleModel,
 } from "./index.ts";
 
 const TITLE_REPLY = {
@@ -326,25 +324,10 @@ test("/auto-name regenerates the title from context", async () => {
 	assert.match(h.notifications.at(-1) ?? "", /Session named/);
 });
 
-test("channelOf and titleModel pick a model per channel and guard personal", () => {
-	assert.equal(channelOf({ provider: "magpie", id: "group/pi-company" }), "company");
-	assert.equal(channelOf({ provider: "magpie", id: "group/personal" }), "personal");
-	assert.equal(channelOf(undefined), "personal");
-	const config = { ...defaultConfig, model: "magpie/group/daily", personalModel: "magpie/api-local/local-deepseek-flash" };
-	assert.equal(titleModel(config, "personal"), "magpie/api-local/local-deepseek-flash");
-	assert.equal(titleModel(config, "company"), "magpie/group/daily");
-	assert.equal(titleModel({ ...config, companyModel: "magpie/group/pi-company" }, "company"), "magpie/group/pi-company");
-	// A personal session never takes a company model, even when configured.
-	assert.equal(titleModel({ ...config, personalModel: "magpie/group/pi-company" }, "personal"), null);
-	assert.equal(titleModel({ ...defaultConfig, model: "magpie/group/company" }, "personal"), null);
-	assert.equal(titleModel({ ...defaultConfig }, "personal"), null);
-});
-
 test("loadConfig reads a file, keeps defaults on bad values, warns on unknown keys", () => {
 	const good = configFile({
 		mode: "heuristic",
 		model: "magpie/group/daily",
-		personalModel: null,
 		maxLength: 30,
 		notify: true,
 	});
@@ -371,8 +354,8 @@ test("loadConfig reads a file, keeps defaults on bad values, warns on unknown ke
 	assert.deepEqual(missing.warnings, []);
 });
 
-test("a configured personal title model is used and its answer becomes the name", async () => {
-	const cfg = configFile({ personalModel: "magpie/api-local/local-deepseek-flash", notify: true });
+test("a configured title model is used and its answer becomes the name", async () => {
+	const cfg = configFile({ model: "magpie/api-local/local-deepseek-flash", notify: true });
 	try {
 		const h = harness({ configPath: cfg.path });
 		await h.start();
@@ -386,34 +369,8 @@ test("a configured personal title model is used and its answer becomes the name"
 	}
 });
 
-test("a company title model is ignored in a personal session", async () => {
-	const cfg = configFile({ personalModel: "magpie/group/pi-company" });
-	try {
-		const h = harness({ configPath: cfg.path });
-		await h.start();
-		await h.prompt("Add session naming");
-		await flush();
-		assert.deepEqual(h.calls[0].model, { provider: "magpie", id: "group/personal" });
-	} finally {
-		cfg.cleanup();
-	}
-});
-
-test("a company session uses its own configured title model", async () => {
-	const cfg = configFile({ companyModel: "magpie/group/daily" });
-	try {
-		const h = harness({ configPath: cfg.path, model: { provider: "magpie", id: "group/pi-company" } });
-		await h.start();
-		await h.prompt("Add session naming");
-		await flush();
-		assert.deepEqual(h.calls[0].model, { provider: "magpie", id: "group/daily" });
-	} finally {
-		cfg.cleanup();
-	}
-});
-
 test("an unavailable configured model falls back to the session model with a warning", async () => {
-	const cfg = configFile({ personalModel: "magpie/group/gone" });
+	const cfg = configFile({ model: "magpie/group/gone" });
 	try {
 		const h = harness({ configPath: cfg.path, missingModels: ["magpie/group/gone"] });
 		await h.start();

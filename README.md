@@ -41,9 +41,7 @@ keep the default.
 ```json
 {
   "mode": "auto",
-  "model": null,
-  "personalModel": "magpie/api-local/local-deepseek-flash",
-  "companyModel": null,
+  "model": "magpie/api-local/local-deepseek-flash",
   "maxLength": 60,
   "notify": false
 }
@@ -52,19 +50,15 @@ keep the default.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `mode` | `"auto"` | `"heuristic"` names from the prompt only and never calls a model |
-| `model` | `null` | title model for both channels (`provider/id`); `null` = the session's model |
-| `personalModel` | `null` | title model for personal sessions only |
-| `companyModel` | `null` | title model for company sessions only |
+| `model` | `null` | title model (`provider/id`); `null` = the session's own model |
 | `maxLength` | `60` | longest title in characters |
 | `notify` | `false` | show a notification when a title is set |
 
-**Channel safety.** A session's channel comes from its model: ids containing
-`company` (the company routing group) are company, everything else is personal.
-Without a configured model the title request uses the session's own model, so it
-never leaves the channel. A configured model is used only for its channel, and a
-personal session refuses a model id containing `company` even when configured —
-personal content never reaches the company route. An unavailable configured model
-warns once and falls back to the session's model.
+The extension knows nothing about session channels: with `model: null` the title
+request goes to the session's own model, so it follows whatever routing the
+session already uses. A fixed `model` is used for every session — pick one that
+fits the data your sessions handle. An unavailable model warns once and falls
+back to the session's model.
 
 ## Development
 

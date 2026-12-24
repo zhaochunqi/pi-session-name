@@ -38,17 +38,12 @@ const TITLE_PROMPT = [
 ].join("\n");
 
 export type Mode = "auto" | "heuristic";
-export type Channel = "personal" | "company";
 
 export interface Config {
   /** "heuristic" names from the prompt only and never calls a model. */
   mode: Mode;
-  /** Title model for both channels, `provider/id`, or null for the session model. */
+  /** Title model as `provider/id`, or null to use the session's own model. */
   model: string | null;
-  /** Title model for personal sessions only, `provider/id`. */
-  personalModel: string | null;
-  /** Title model for company sessions only, `provider/id`. */
-  companyModel: string | null;
   maxLength: number;
   notify: boolean;
 }
@@ -56,32 +51,12 @@ export interface Config {
 export const defaultConfig: Config = {
   mode: "auto",
   model: null,
-  personalModel: null,
-  companyModel: null,
   maxLength: MAX_LENGTH,
   notify: false,
 };
 
 const MODEL_ID = /^[^/\s]+\/\S+$/;
-const KNOWN_KEYS = new Set(["$schema", "mode", "model", "personalModel", "companyModel", "maxLength", "notify"]);
-
-/** True when a session runs on the company route; the consent package locks it there. */
-export function channelOf(model: { provider?: string; id?: string } | undefined): Channel {
-  return model?.id && /company/i.test(model.id) ? "company" : "personal";
-}
-
-/** The title model configured for this channel, or null to use the session model. */
-export function titleModel(config: Config, channel: Channel): string | null {
-  const candidate = (channel === "company" ? config.companyModel : config.personalModel) ?? config.model;
-  if (!candidate) {
-    return null;
-  }
-  // Personal content must never reach the company route, even by config.
-  if (channel === "personal" && /company/i.test(candidate)) {
-    return null;
-  }
-  return candidate;
-}
+const KNOWN_KEYS = new Set(["$schema", "mode", "model", "maxLength", "notify"]);
 
 export function loadConfig(path = join(agentDir(), "session-name.json")): { config: Config; warnings: string[] } {
   const config: Config = { ...defaultConfig };
@@ -117,13 +92,11 @@ export function loadConfig(path = join(agentDir(), "session-name.json")): { conf
   } else if (values.mode !== undefined) {
     warnings.push(`"mode" must be "auto" or "heuristic", not ${JSON.stringify(values.mode)}`);
   }
-  for (const key of ["model", "personalModel", "companyModel"] as const) {
-    const value = values[key];
-    if (value === null || (typeof value === "string" && MODEL_ID.test(value))) {
-      config[key] = value;
-    } else if (value !== undefined) {
-      warnings.push(`"${key}" must be "provider/id" or null, not ${JSON.stringify(value)}`);
-    }
+  const model = values.model;
+  if (model === null || (typeof model === "string" && MODEL_ID.test(model))) {
+    config.model = model;
+  } else if (model !== undefined) {
+    warnings.push(`"model" must be "provider/id" or null, not ${JSON.stringify(model)}`);
   }
   const maxLength = values.maxLength;
   if (typeof maxLength === "number" && Number.isInteger(maxLength) && maxLength > 0) {
@@ -280,7 +253,7 @@ export default function sessionName(pi: ExtensionAPI, options: { configPath?: st
   };
 
   const titleModelFor = (ctx: ExtensionContext): { provider?: string; id?: string } | undefined => {
-    const wanted = titleModel(config, channelOf(ctx.model ?? undefined));
+    const wanted = config.model;
     if (!wanted) {
       return ctx.model ?? undefined;
     }
