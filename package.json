@@ -1,0 +1,36 @@
+{
+  "name": "pi-session-name",
+  "version": "0.1.0",
+  "description": "Pi extension: name every session automatically — a prompt-derived name at the first message, then a model-written title that uses the session's own model",
+  "keywords": ["pi-package", "pi", "pi-extension", "extension", "session", "session-name", "title"],
+  "license": "MIT",
+  "author": "zhaochunqi <git@zhaochunqi.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhaochunqi/pi-session-name.git"
+  },
+  "homepage": "https://github.com/zhaochunqi/pi-session-name#readme",
+  "bugs": {
+    "url": "https://github.com/zhaochunqi/pi-session-name/issues"
+  },
+  "type": "module",
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
+  "scripts": {
+    "test": "node --test session-name.test.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "index.ts",
+    "session-name.test.ts",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}
